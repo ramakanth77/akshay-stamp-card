@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="application-name" content="akshay-stamp-card">
+<meta name="theme-color" content="#9d4c1a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hotal Akshaya Patra stamp card">
+<meta property="og:description" content="4 of 5 stamps. 1 more to go.">
+<meta property="og:url" content="https://ramakanth77.github.io/akshay-stamp-card/5/4/">
+<meta property="og:image" content="https://ramakanth77.github.io/akshay-stamp-card/5/4/card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<title>Stamp card</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #f7f0e8; color: #3b2314; font: 17px/1.45 system-ui, sans-serif;
+         display: flex; align-items: center; justify-content: center; padding: 16px; }
+  main { width: 100%; max-width: 400px; background: #fff; border-radius: 20px; padding: 26px 22px; text-align: center;
+         box-shadow: 0 8px 30px rgba(90, 45, 15, .16); border-top: 8px solid #9d4c1a; }
+  h1 { margin: 0; font-size: 26px; overflow-wrap: anywhere; }
+  #reward { margin: 4px 0 20px; color: #7a4a28; overflow-wrap: anywhere; }
+  #stamps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #stamps span { width: 48px; height: 48px; border-radius: 50%; border: 2px dashed #cdb39f; color: #a5866f;
+                 display: grid; place-items: center; font-weight: 700; }
+  #stamps span.on { background: #9d4c1a; border: 2px solid #9d4c1a; color: #fff; font-size: 24px; }
+  #status { margin: 20px 0 6px; font-size: 21px; font-weight: 800; }
+  #status.full { background: #e4f4e3; color: #1d6b24; border-radius: 12px; padding: 12px; }
+  small { color: #7a6252; display: block; margin-top: 12px; }
+  #code { font-weight: 700; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="shop">Stamp card</h1>
+  <p id="reward"></p>
+  <div id="stamps" aria-hidden="true"></div>
+  <p id="status">Scan the QR code at the shop counter to open your card.</p>
+  <small id="foot"></small>
+</main>
+<script>
+  // The card arrives in the part of the link after '#'. That part stays on this
+  // phone: it is never sent to a server. The shop's tab holds the real count.
+  var KEY = 'akshay-stamp-card';
+  function $(id) { return document.getElementById(id); }
+  function whole(v, min, max) {
+    var n = /^\d+$/.test(v || '') ? Number(v) : NaN;
+    return n >= min && n <= max ? n : null;
+  }
+  function fromLink() {
+    var q = new URLSearchParams(location.hash.slice(1));
+    var card = {
+      code: (q.get('c') || '').slice(0, 12), stamps: whole(q.get('n'), 0, 999), goal: whole(q.get('g'), 2, 20),
+      min: whole(q.get('m'), 0, 100000), reward: (q.get('r') || '').slice(0, 40), shop: (q.get('s') || '').slice(0, 60), time: whole(q.get('t'), 1, 1e11)
+    };
+    return card.code && card.stamps !== null && card.goal && card.reward && card.time ? card : null;
+  }
+  function stored() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function show() {
+    var link = fromLink(), old = stored(), card = link || old;
+    // An older link of the same card (from history) must not hide newer stamps.
+    if (link && old && old.code === link.code && old.time > link.time) card = old;
+    if (!card) return;
+    try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (e) {}
+    var full = card.stamps >= card.goal, left = card.goal - card.stamps;
+    $('shop').textContent = card.shop || 'Stamp card';
+    $('reward').textContent = card.goal + ' stamps = ' + card.reward +
+      (card.min ? '. One stamp for each bill of \u20B9' + card.min + ' or more.' : '');
+    $('stamps').textContent = '';
+    for (var i = 1; i <= card.goal; i++) {
+      var s = document.createElement('span');
+      if (i <= card.stamps) { s.className = 'on'; s.textContent = '\u2713'; } else { s.textContent = i; }
+      $('stamps').appendChild(s);
+    }
+    $('status').className = full ? 'full' : '';
+    $('status').textContent = full ? 'Card full! Ask at the counter for: ' + card.reward
+      : card.stamps + ' of ' + card.goal + ' stamps. ' + left + ' more to go.';
+    var day = new Date(card.time * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    $('foot').textContent = '';
+    $('foot').append('Card ');
+    var code = document.createElement('span'); code.id = 'code'; code.textContent = card.code;
+    $('foot').append(code, document.createElement('br'), 'Updated ' + day + '. Scan the shop\'s QR after each visit to update.');
+  }
+  window.addEventListener('hashchange', show);
+  show();
+</script>
+</body>
+</html>
