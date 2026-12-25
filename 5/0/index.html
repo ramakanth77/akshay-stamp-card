@@ -14,6 +14,7 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta name="card" content="{&quot;stamps&quot;: 0, &quot;goal&quot;: 5, &quot;reward&quot;: &quot;Free Masala Dosa&quot;, &quot;shop&quot;: &quot;Hotal Akshaya Patra&quot;}">
 <title>Stamp card</title>
 <style>
   * { box-sizing: border-box; }
@@ -58,13 +59,18 @@
     };
     return card.code && card.stamps !== null && card.goal && card.reward && card.time ? card : null;
   }
+  // The short link in WhatsApp has no details; its page says how many stamps.
+  function sent() {
+    var m = document.querySelector('meta[name="card"]');
+    return m && !location.hash ? JSON.parse(m.content) : null;
+  }
   function stored() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
   function show() {
-    var link = fromLink(), old = stored(), card = link || old;
+    var link = fromLink(), fixed = sent(), old = stored(), card = link || fixed || old;
     // An older link of the same card (from history) must not hide newer stamps.
     if (link && old && old.code === link.code && old.time > link.time) card = old;
     if (!card) return;
-    try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (e) {}
+    if (!fixed) try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (e) {}
     var full = card.stamps >= card.goal, left = card.goal - card.stamps;
     $('shop').textContent = card.shop || 'Stamp card';
     $('reward').textContent = card.goal + ' stamps = ' + card.reward +
@@ -78,6 +84,7 @@
     $('status').className = full ? 'full' : '';
     $('status').textContent = full ? 'Card full! Ask at the counter for: ' + card.reward
       : card.stamps + ' of ' + card.goal + ' stamps. ' + left + ' more to go.';
+    if (fixed) { $('foot').textContent = 'Your stamps when this message was sent.'; return; }
     var day = new Date(card.time * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     $('foot').textContent = '';
     $('foot').append('Card ');
